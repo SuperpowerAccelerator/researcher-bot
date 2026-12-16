@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en" data-view="gate">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Researcher Bot</title>
+  <meta name="description" content="Give it a list of team problems. It researches proven fixes and ranks them by maximum value in the shortest time." />
+  <meta property="og:title" content="Researcher Bot" />
+  <meta property="og:description" content="Give it a list of team problems. It researches proven fixes and ranks them by maximum value in the shortest time." />
+  <meta name="theme-color" content="#f4efe4" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c1712'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='Georgia' font-size='12' fill='%23f6f1e7'%3ERb%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,560;0,9..144,650;1,9..144,520&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    document.documentElement.setAttribute("data-view", "gate");
+    try {
+      if (localStorage.getItem("rb_unlocked") === "1") {
+        document.documentElement.setAttribute("data-view", "app");
+      }
+    } catch (e) {}
+  </script>
+  <style>
+    :root {
+      --paper: #f4efe4;
+      --card: #fffdf8;
+      --ink: #1c1712;
+      --muted: #5c534c;
+      --line: #e4d9c8;
+      --copper: #c4622d;
+      --copper-deep: #8a3d1b;
+      --green: #1e6b45;
+      --serif: "Fraunces", "Iowan Old Style", Palatino, "Palatino Linotype", serif;
+      --sans: "Outfit", "Avenir Next", "Segoe UI", sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html[data-view="gate"] #app { display: none; }
+    html[data-view="app"] #gate { display: none; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(900px 420px at 0% -10%, #f6d9c6 0%, transparent 55%),
+        var(--paper);
+      font-family: var(--sans);
+      font-size: 17px;
+      line-height: 1.5;
+      color-scheme: light;
+    }
+    ::selection { background: #f0c7ae; }
+    .page {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 28px 20px 72px;
+    }
+    header { border-top: 4px solid var(--copper); padding-top: 22px; }
+    .brandline { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .mark {
+      display: inline-grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--ink);
+      color: #f6f1e7;
+      font-family: var(--serif);
+      font-weight: 650;
+      letter-spacing: -0.03em;
+      flex: none;
+    }
+    .eyebrow {
+      margin: 0;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    h1 {
+      margin: 0 0 18px;
+      font-family: var(--serif);
+      font-weight: 650;
+      font-size: clamp(2.7rem, 7vw, 4.4rem);
+      letter-spacing: -0.035em;
+      line-height: 0.95;
+    }
+    h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-weight: 650;
+      font-size: 1.85rem;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+    .pitch {
+      margin: 0 0 22px;
+      max-width: 38rem;
+      font-family: var(--serif);
+      font-style: italic;
+      font-weight: 520;
+      font-size: 1.35rem;
+      line-height: 1.35;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 18px 40px rgba(68, 40, 12, 0.05);
+      padding: 22px;
+    }
+    .field-label { display: block; font-weight: 600; margin-bottom: 8px; }
+    input[type="email"] {
+      width: 100%;
+      font: inherit;
+      font-size: 16px;
+      color: inherit;
+      background: #fff;
+      border: 1px solid #d9cdb8;
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    input[type="email"]:focus-visible,
+    button:focus-visible,
+    summary:focus-visible {
+      outline: 2px solid var(--copper);
+      outline-offset: 3px;
+    }
+    .error { min-height: 1.25em; margin: 8px 0 0; color: #8d2b16; font-size: 0.92rem; font-weight: 600; }
+    .submit, .copy-btn {
+      appearance: none;
+      border: 0;
+      background: var(--ink);
+      color: #f6f1e7;
+      font: inherit;
+      font-weight: 600;
+      border-radius: 999px;
+      padding: 12px 18px;
+      cursor: pointer;
+    }
+    .submit { width: 100%; margin-top: 14px; }
+    .submit:hover, .copy-btn:hover { background: #322a22; }
+    .copy-btn { flex: none; }
+    .copy-btn.done { background: var(--green); }
+    .skip-row { text-align: center; margin: 8px 0 0; }
+    .text-link {
+      appearance: none;
+      background: none;
+      border: 0;
+      padding: 10px;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.95rem;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+    .text-link:hover { color: var(--ink); }
+    .legal { margin: 12px 0 0; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
+    .about { margin: 8px 0 34px; }
+    .about p { margin: 12px 0 0; font-size: 1.05rem; line-height: 1.6; max-width: 65ch; }
+    .block { margin: 0 0 36px; }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .sub { margin: 6px 0 0; color: var(--muted); font-size: 0.95rem; }
+    .steps {
+      margin: 0;
+      padding: 6px 8px 6px 28px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+    }
+    .steps li { margin: 12px 0; padding-left: 6px; }
+    .steps li::marker { color: var(--copper); font-family: var(--serif); font-weight: 650; }
+    .stack { display: grid; gap: 10px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+    .card[open] { border-color: #e0c2a8; }
+    .card summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 16px 16px 14px;
+    }
+    .card summary::-webkit-details-marker { display: none; }
+    .rank {
+      min-width: 1.8rem;
+      font-family: var(--serif);
+      font-weight: 650;
+      font-size: 1.35rem;
+      color: var(--copper);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .card-main { flex: 1; min-width: 0; }
+    .card-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+    .card-title { font-weight: 600; line-height: 1.3; }
+    .score-wrap { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+    .score {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 1px;
+      background: #f6f1e7;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+    .score b { font-family: var(--serif); font-weight: 650; font-size: 1.02rem; }
+    .score span { color: var(--muted); font-size: 0.82rem; }
+    .meter {
+      width: 64px;
+      height: 4px;
+      border-radius: 99px;
+      background: #eadfce;
+      display: inline-block;
+    }
+    .meter i {
+      display: block;
+      height: 100%;
+      width: var(--p);
+      background: var(--copper);
+      border-radius: inherit;
+    }
+    .pick-preview { display: block; margin-top: 8px; color: var(--muted); font-size: 0.95rem; }
+    .card[open] .pick-preview { display: none; }
+    .label {
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--copper-deep);
+      font-weight: 600;
+    }
+    .pick-preview .label { margin-right: 6px; }
+    .chevron {
+      width: 9px;
+      height: 9px;
+      margin-top: 6px;
+      border-right: 2px solid var(--muted);
+      border-bottom: 2px solid var(--muted);
+      transform: rotate(45deg);
+      flex: none;
+      transition: transform 160ms ease;
+    }
+    .card[open] .chevron { transform: rotate(-135deg); margin-top: 10px; }
+    .card-body {
+      margin: 0 16px 16px;
+      padding: 12px 14px;
+      background: #faf6ee;
+      border-radius: 12px;
+    }
+    .card-body p { margin: 0; }
+    .card-body .pick { margin-top: 4px; line-height: 1.45; }
+    footer { margin-top: 28px; color: var(--muted); font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; }
+    footer p { margin: 0; }
+    @media (max-width: 640px) {
+      .section-head { flex-direction: column; align-items: stretch; }
+      .copy-btn { width: 100%; }
+      .card-top { flex-direction: column; }
+      .meter { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .chevron { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="brandline">
+        <span class="mark" aria-hidden="true">Rb</span>
+        <p class="eyebrow">Mike Koenigs · December 16, 2026</p>
+      </div>
+      <h1>Researcher Bot</h1>
+    </header>
+
+    <section id="gate">
+      <p class="pitch">Give it a list of team problems. It researches proven fixes and ranks them by maximum value in the shortest time.</p>
+      <div class="panel">
+      <form id="gate-form" novalidate>
+        <label class="field-label" for="email">Enter your email to get the Researcher Bot</label>
+        <input id="email" name="email" type="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" enterkeyhint="done" placeholder="you@company.com" aria-describedby="email-error email-note" required />
+        <p id="email-error" class="error" role="alert"></p>
+        <button class="submit" type="submit">Get the Researcher Bot</button>
+        <p class="skip-row"><button type="button" class="text-link" id="skip">continue without email</button></p>
+        <p id="email-note" class="legal">Opening this page records a visit, including this device and the page you came from. If you add your email, it is saved with later actions on this page.</p>
+      </form>
+      <noscript><p>JavaScript is required to open the Researcher Bot.</p></noscript>
+      </div>
+    </section>
+
+    <main id="app">
+      <section class="about" aria-labelledby="about-title">
+        <h2 id="about-title">What it is</h2>
+        <p>A transportable "solution researcher" bot built live in Mike Koenigs' December 16, 2026 Grok Bot team training. Give it a list of team problems/priorities; for each one it researches real, proven fixes in a fixed order (GitHub first, then X, then Reddit, then YouTube), writes a short solution block per priority (summary, best finds with links, numbered steps the bot follows), then ranks all priorities by maximum value in the shortest time (team value, financial, productivity, speed to implement; each 1-5, total /20). It closes the loop: nobody leaves with "we should try that" — every priority ends with a draft, list or brief.</p>
+      </section>
+
+      <section class="block" aria-labelledby="instructions-title">
+        <div class="section-head">
+          <div>
+            <h2 id="instructions-title" tabindex="-1">Bot instructions</h2>
+            <p class="sub">Paste into Grok Bot, ChatGPT, Claude, or any agent.</p>
+          </div>
+          <button type="button" class="copy-btn" id="copy-bot">Copy bot instructions</button>
+        </div>
+        <ol class="steps" id="steps">
+          <li>Take the meeting transcript or priority list. Extract each person's priority as one line with an owner.</li>
+          <li>Research each priority in parallel (one sub-agent per priority if your tool supports it).</li>
+          <li>Search order: GitHub (repos, skills, tools; prefer active, well-starred) -&gt; X (recent practitioner posts) -&gt; Reddit (real user experience) -&gt; YouTube (walkthroughs). If a source has nothing useful, say "skipped".</li>
+          <li>For each priority write: "Solution: &lt;priority&gt;" heading, a 2-3 line summary, 5-9 best finds (title, link, one line why), and 5-6 numbered steps a bot can follow.</li>
+          <li>Score each: team value, financial improvement, productivity improvement, speed to implement (1-5, 5 = fastest). Total out of 20.</li>
+          <li>Finish with "Priority ranking: maximum value in the shortest time", 1 to N, one line of justification each.</li>
+          <li>Never invent links or numbers. Mark weak sources as weak.</li>
+        </ol>
+      </section>
+
+      <section class="block" aria-labelledby="solutions-title">
+        <div class="section-head">
+          <div>
+            <h2 id="solutions-title">10 ranked solutions</h2>
+            <p class="sub">Maximum value in the shortest time, from the December 16 training.</p>
+          </div>
+        </div>
+        <div class="stack" id="cards">
+          <details class="card" data-slug="finish-open-projects" data-title="Adriana: finishing 11 open projects">
+            <summary>
+              <span class="rank">01</span>
+              <span class="card-main">
+                <span class="card-top">
+                  <span class="card-title">Adriana: finishing 11 open projects</span>
+                  <span class="score-wrap"><span class="score"><b>19</b><span>/20</span></span><span class="meter" style="--p:95%" aria-hidden="true"><i></i></span></span>
+                </span>
+                <span class="pick-preview"><span class="label">Top pick</span> personal-os (AI ranks one backlog by your goals) + TheNagger reminder bot; cap 2-3 active projects.</span>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="card-body">
+              <p class="label">Top pick</p>
+              <p class="pick">personal-os (AI ranks one backlog by your goals) + TheNagger reminder bot; cap 2-3 active projects.</p>
+            </div>
+          </details>
+
+          <details class="card" data-slug="bot-memory-standards" data-title="Tessa: reinforcing bot memory and standards">
+            <summary>
+              <span class="rank">02</span>
+              <span class="card-main">
+                <span class="card-top">
+                  <span class="card-title">Tessa: reinforcing bot memory and standards</span>
+                  <span class="score-wrap"><span class="score"><b>17</b><span>/20</span></span><span class="meter" style="--p:85%" aria-hidden="true"><i></i></span></span>
+                </span>
+                <span class="pick-preview"><span class="label">Top pick</span> shared mem0 memory, one rules file only the chief-of-staff bot edits, checks before acting.</span>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="card-body">
+              <p class="label">Top pick</p>
+              <p class="pick">shared mem0 memory, one rules file only the chief-of-staff bot edits, checks before acting.</p>
+            </div>
+          </details>
+
+          <details class="card" data-slug="training-video-editor" data-title="GrokBot Training Video Editor">
+            <summary>
+              <span class="rank">03</span>
+              <span class="card-main">
+                <span class="card-top">
+                  <span class="card-title">GrokBot Training Video Editor</span>
+                  <span class="score-wrap"><span class="score"><b>17</b><span>/20</span></span><span class="meter" style="--p:85%" aria-hidden="true"><i></i></span></span>
+                </span>
+                <span class="pick-preview"><span class="label">Top pick</span> auto-editor (cuts silences) + Remotion for chapter cards and closing slide.</span>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="card-body">
+              <p class="label">Top pick</p>
+              <p class="pick">auto-editor (cuts silences) + Remotion for chapter cards and closing slide.</p>
+            </div>
+          </details>
+
+          <details class="card" data-slug="broll-script-edit" data-title="Olivia: B-roll, script and edit in one">
+            <summary>
+              <span class="rank">04</span>
+              <span class="card-main">
+                <span class="card-top">
+                  <span class="card-title">Olivia: B-roll, script and edit in one</span>
+                  <span class="score-wrap"><span class="score"><b>16</b><span>/20</span></span><span class="meter" style="--p:80%" aria-hidden="true"><i></i></span></span>
+                </span>
+                <span class="pick-preview"><span class="label">Top pick</span> CapCut script sync; Descript for on-camera; OpenCut-AI free local B-roll.</span>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="card-body">
+              <p class="label">Top pick</p>
+              <p class="pick">CapCut script sync; Descript for on-camera; OpenCut-AI free local B-roll.</p>
+            </div>
+          </details>
+
+          <details class="card" data-slug="ai-video-graphics" data-title="Peter: Ai video editing with graphics">
+            <summary>
+              <span class="rank">05</span>
+              <span class="card-main">
+                <span class="card-top">
+                  <span class="card-title">Peter: Ai video editing with graphics</span>
+                  <span class="score-wrap"><span class="score"><b>16</b><span>/20</span></span><span class="meter" style="--p:80%" aria-hidden="true"><i></i></span></span>
+                </span>
+                <span class="pick-preview"><span class="label">Top pick</span> browser-use/video-use (edit footage by chat) + HyperFrames for stat cards and captions.</span>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="card-body">
+              <p class="label">Top pick</p>
+              <p class="pick">browser-use/video-use (edit footage by chat) + HyperFrames for stat cards and captions.</p>
+            </div>
+          </details>
+
+          <details class="card" data-slug="training-room-control" data-title="Training room control (Dan)">
+            <summary>
+              <span class="rank">06</span>
+              <span class="card-main">
+                <span class="card-top">
+                  <span class="card-title">Training room control (Dan)</span>
+                  <span class="score-wrap"><span class="score"><b>15</b><span>/20</span></span><span class="meter" style="--p:75%" aria-hidden="true"><i></i></span></span>
+                </span>
+                <span class="pick-preview"><span class="label">Top pick</span> mute on entry, disable self-unmute, co-host, rules slide, "who's stuck" poll.</span>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="card-body">
+              <p class="label">Top pick</p>
+              <p class="pick">mute on entry, disable self-unmute, co-host, rules slide, "who's stuck" poll.</p>
+            </div>
+          </details>
+
+          <details class="card" data-slug="conversational-prompts" data-title="Hadiqa: conversational instructions vs typed prompts">
+            <summary>
+              <span class="rank">07</span>
+              <span class="card-main">
+                <span class="card-top">
+                  <span class="card-title">Hadiqa: conversational instructions vs typed prompts</span>
+                  <span class="score-wrap"><span class="score"><b>15</b><span>/20</span></span><span class="meter" style="--p:75%" aria-hidden="true"><i></i></span></span>
+                </span>
+                <span class="pick-preview"><span class="label">Top pick</span> murmur (rambling to clean prompt) + LangGPT shared template.</span>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="card-body">
+              <p class="label">Top pick</p>
+              <p class="pick">murmur (rambling to clean prompt) + LangGPT shared template.</p>
+            </div>
+          </details>
+
+          <details class="card" data-slug="multi-ai-together" data-title="Christina: Grok, Claude and ChatGPT working together">
+            <summary>
+              <span class="rank">08</span>
+              <span class="card-main">
+                <span class="card-top">
+                  <span class="card-title">Christina: Grok, Claude and ChatGPT working together</span>
+                  <span class="score-wrap"><span class="score"><b>15</b><span>/20</span></span><span class="meter" style="--p:75%" aria-hidden="true"><i></i></span></span>
+                </span>
+                <span class="pick-preview"><span class="label">Top pick</span> Composio: one MCP connection shares app tools across all three.</span>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="card-body">
+              <p class="label">Top pick</p>
+              <p class="pick">Composio: one MCP connection shares app tools across all three.</p>
+            </div>
+          </details>
+
+          <details class="card" data-slug="ghl-training-portal" data-title="GoHighLevel training portal">
+            <summary>
+              <span class="rank">09</span>
+              <span class="card-main">
+                <span class="card-top">
+                  <span class="card-title">GoHighLevel training portal</span>
+                  <span class="score-wrap"><span class="score"><b>14</b><span>/20</span></span><span class="meter" style="--p:70%" aria-hidden="true"><i></i></span></span>
+                </span>
+                <span class="pick-preview"><span class="label">Top pick</span> GHL Memberships courses + "Course Access" workflow action.</span>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="card-body">
+              <p class="label">Top pick</p>
+              <p class="pick">GHL Memberships courses + "Course Access" workflow action.</p>
+            </div>
+          </details>
+
+          <details class="card" data-slug="breakout-rooms" data-title="Breakout room management tool">
+            <summary>
+              <span class="rank">10</span>
+              <span class="card-main">
+                <span class="card-top">
+                  <span class="card-title">Breakout room management tool</span>
+                  <span class="score-wrap"><span class="score"><b>12</b><span>/20</span></span><span class="meter" style="--p:60%" aria-hidden="true"><i></i></span></span>
+                </span>
+                <span class="pick-preview"><span class="label">Top pick</span> Butter (pre-planned rooms, tasks, timers, watch all rooms); Jitsi Meet open source.</span>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="card-body">
+              <p class="label">Top pick</p>
+              <p class="pick">Butter (pre-planned rooms, tasks, timers, watch all rooms); Jitsi Meet open source.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Mike Koenigs · Grok Bot team training · December 16, 2026</p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      // Publishable Supabase key. researcher_share_events allows insert only.
+      var ENDPOINT = "https://paxiyzvtqxlsmbtabnye.supabase.co/rest/v1/researcher_share_events";
+      var PUBLISHABLE_KEY = "sb_publishable_c0TgUrBayQ07e3Dz7yaULA_XmwEwrN5";
+      var memoryStore = Object.create(null);
+
+      function storeGet(key) {
+        try {
+          var value = localStorage.getItem(key);
+          if (value !== null) return value;
+        } catch (e) {}
+        return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+      }
+
+      function storeSet(key, value) {
+        memoryStore[key] = value;
+        try { localStorage.setItem(key, value); } catch (e) {}
+      }
+
+      function newSessionId() {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") {
+          return window.crypto.randomUUID();
+        }
+        var bytes = new Uint8Array(16);
+        if (window.crypto && window.crypto.getRandomValues) {
+          window.crypto.getRandomValues(bytes);
+        } else {
+          for (var i = 0; i < 16; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+        }
+        bytes[6] = (bytes[6] & 15) | 64;
+        bytes[8] = (bytes[8] & 63) | 128;
+        var hex = "";
+        for (var j = 0; j < bytes.length; j += 1) {
+          hex += bytes[j].toString(16).padStart(2, "0");
+        }
+        return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+      }
+
+      function sessionId() {
+        var existing = storeGet("rb_session_id");
+        if (existing) return String(existing).slice(0, 100);
+        var id = newSessionId().slice(0, 100);
+        storeSet("rb_session_id", id);
+        return id;
+      }
+
+      function currentEmail() {
+        var value = storeGet("rb_email");
+        if (!value) return null;
+        return String(value).slice(0, 254);
+      }
+
+      function detectDevice(ua) {
+        var s = String(ua || "");
+        if (/iPad|Tablet|PlayBook|Silk/i.test(s) || (/Android/i.test(s) && !/Mobile/i.test(s))) {
+          return "tablet";
+        }
+        if (/Mobi|iPhone|iPod|Windows Phone|IEMobile|BlackBerry|Opera Mini|Android/i.test(s)) {
+          return "mobile";
+        }
+        return "desktop";
+      }
+
+      function logEvent(eventType, extra) {
+        try {
+          extra = extra || {};
+          var email = Object.prototype.hasOwnProperty.call(extra, "email") ? extra.email : currentEmail();
+          var payload = {
+            event_type: eventType,
+            email: email || null,
+            session_id: sessionId(),
+            solution_slug: extra.solution_slug || null,
+            solution_title: extra.solution_title || null,
+            device: detectDevice(navigator.userAgent),
+            user_agent: navigator.userAgent || "",
+            referrer: document.referrer || null
+          };
+          fetch(ENDPOINT, {
+            method: "POST",
+            headers: {
+              apikey: PUBLISHABLE_KEY,
+              "Content-Type": "application/json",
+              Prefer: "return=minimal"
+            },
+            body: JSON.stringify(payload),
+            keepalive: true
+          }).catch(function () {});
+        } catch (e) {}
+      }
+
+      function showApp() {
+        document.documentElement.setAttribute("data-view", "app");
+        var heading = document.getElementById("instructions-title");
+        if (heading) heading.focus();
+      }
+
+      function instructionsText() {
+        var items = document.querySelectorAll("#steps li");
+        var lines = ["Researcher Bot", ""];
+        items.forEach(function (li, index) {
+          lines.push((index + 1) + ". " + li.textContent.trim());
+        });
+        return lines.join("\n");
+      }
+
+      function fallbackCopy(text) {
+        var area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.left = "-9999px";
+        document.body.appendChild(area);
+        area.select();
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        document.body.removeChild(area);
+        return ok;
+      }
+
+      var form = document.getElementById("gate-form");
+      var emailInput = document.getElementById("email");
+      var emailError = document.getElementById("email-error");
+      var skip = document.getElementById("skip");
+      var copyBtn = document.getElementById("copy-bot");
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var email = emailInput.value.trim().toLowerCase();
+        emailInput.value = email;
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+          emailError.textContent = "Enter a valid email, or continue without one.";
+          emailInput.setAttribute("aria-invalid", "true");
+          emailInput.focus();
+          return;
+        }
+        emailError.textContent = "";
+        emailInput.setAttribute("aria-invalid", "false");
+        storeSet("rb_email", email);
+        storeSet("rb_unlocked", "1");
+        logEvent("signup", { email: email });
+        showApp();
+      });
+
+      skip.addEventListener("click", function () {
+        storeSet("rb_unlocked", "1");
+        showApp();
+      });
+
+      copyBtn.addEventListener("click", function () {
+        var text = instructionsText();
+        logEvent("copy_bot");
+        var markCopied = function () {
+          copyBtn.textContent = "Copied";
+          copyBtn.classList.add("done");
+          window.setTimeout(function () {
+            copyBtn.textContent = "Copy bot instructions";
+            copyBtn.classList.remove("done");
+          }, 2000);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(markCopied).catch(function () {
+            if (fallbackCopy(text)) markCopied();
+          });
+          return;
+        }
+        if (fallbackCopy(text)) markCopied();
+      });
+
+      document.querySelectorAll("details.card").forEach(function (card) {
+        card.addEventListener("toggle", function () {
+          if (!card.open) return;
+          logEvent("view", {
+            solution_slug: card.getAttribute("data-slug"),
+            solution_title: card.getAttribute("data-title")
+          });
+        });
+      });
+
+      logEvent("visit");
+    })();
+  </script>
+</body>
+</html>
